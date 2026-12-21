@@ -13,6 +13,24 @@
 
 ---
 
+## 0. 成品工具包下载（GitHub Release / 夸克网盘）
+
+不想自己编译或逐个取文件，可直接下载已实测通过的 v1.0 发布包：
+
+- **GitHub Release**：https://github.com/lilyco-42/honor-x40-rmo-an00-kernelsu-guide/releases/tag/v1.0.0
+- **夸克网盘直链（永久、无提取码）**：https://pan.quark.cn/s/4fd535d41999
+
+发布包内含：
+
+- `honor-x40-rmo-an00-kernelsu-guide-v1.0.zip`（完整仓库快照）
+- `kernelsu.ko`（RMO 5.4.295 KernelSU 3.3.2 / 32767）
+- `gidfix.ko`、`setmgr.ko`
+- `ghostlock_rmo217`
+- `TelemetryCleaner-v1.7.apk`
+- `SHA256SUMS.txt`
+
+---
+
 ## 1. 目标设备与环境
 
 | 项目 | 实测值 |
