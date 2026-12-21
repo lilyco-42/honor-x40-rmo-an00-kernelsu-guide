@@ -1,0 +1,40 @@
+[33m[T+99.049] [*] [0mmain: M6 done — waiting for route_done
+[33m[T+99.049] [*] [0mmcast pre-stamp begin attempt=1 payload=0x62afba4da8
+[33m[T+99.049] [*] [0mmcast pre-stamp done attempt=1 ret=-1 errno=22
+[33m[T+99.049] [*] [0mmcast route setup attempt=1 page=ffffff8e0b254000 fake_lock=ffffff8e0b254000 fake_w0=ffffff8e0b254300 fake_task=ffffff8e0b254400 pre_ret=-1 pre_errno=22 delay=0
+[33m[T+99.134] [*] [0mmmap_hold begin attempt=1 vmas=50000 wait_us=2000 delay_us=4000
+[33m[T+99.136] [*] [0mconsumer: saw seq=1
+[33m[T+99.141] [*] [0mDMpre root=ffffff8e0b254300 leftmost=ffffff8e0b254300 pc=ffffffeba5568098 child=0000000000000000
+[33m[T+99.141] [*] [0mC0 consumer: about to punch tid=19332 nice=19
+[33m[T+99.141] [*] [0mC2 consumer: first punch ret=0 errno=0
+[33m[T+99.142] [*] [0mP1 consumer: waiter prio18 post-punch=39 (39/38=punch-applied 20=NOT-applied)
+[33m[T+99.142] [*] [0mC3 consumer: owner prio post-punch=39 (38/20=walk-boosted, 39=no-walk)
+[33m[T+99.142] [*] [0mDMcanary root=ffffffc0332d9cd0 leftmost=ffffffc0332d9cd0 pc=ffffff8e0b254318 self=ffffff8e0b254318 child=0000000000000000 exp_parent=ffffff8cf8fd27b0 usage=0000000000000100 troot=ffffffc0332d9ce8 tleft=ffffffc0332d9ce8 relink=1 erase_ran=1 W1_child=0
+[33m[T+99.155] [*] [0mmcast returned attempt=1 calls=1 success=1 pre_ret=-1 pre_errno=22 delay=0 +105ms
+[33m[T+99.273] [*] [0mmcast route done calls=1 success=1 step=0 errno=0
+[33m[T+99.274] [*] [0mP2 waiter: own prio post-route=39
+[33m[T+99.274] [*] [0mR1 post-route read fd=4 ret=0 errno=0 val=0000000000000000
+[33m[T+99.274] [*] [0mM4b waiter: post-carrier chain unlock ret=0 errno=0
+[33m[T+99.275] [*] [0mO3 owner: chain-locked
+[33m[T+99.276] [*] [0mP3 waiter: GL_HOLD_WAITER=1 — parking forever to keep pi_blocked_on dangle alive (post-walk exit would walk the ghost on a torn-down stack and panic)
+[33m[T+99.277] [*] [0m[T+6660ms]   PI route done
+[33m[T+99.328] [*] [0mchild uid = 0
+[32m[T+99.328] [+] [0mchild is root!
+[33m[T+99.738] [*] [0mksu_fne: runtime fake kallsyms written: 198627 syms, slide=0x2b92800000
+[+] root shell pid=19341 uid=0
+[*] repairing SELinux policy before KernelSU
+[!] early SELinux policy repair failed; see .ghostlock_policy.log
+[*] ksu_fne chain hook present - launching detached
+[*] waiting for chain to load KernelSU module (up to 90s)
+[33m[T+101.328] [*] [0m[T+8711ms] exploit complete
+[33m[T+101.328] [*] [0mwaiting for KernelSU helper...
+[33m[T+101.328] [*] [0mwaiting for KernelSU helper status (1/40)
+[33m[T+110.333] [*] [0mwaiting for KernelSU helper status (10/40)
+[32m[T+114.335] [+] [0mKernelSU module is loaded
+[+] KSU LOADED
+kernelsu 393216 1 - Loading 0xffffffeb60241000 (OE+)
+[*] uid=0(root) gid=4177340352(u41773_a352_ext_cache) groups=4177340352(u41773_a352_ext_cache) context=u:r:kernel:s0 enforce=0
+[+] done
+12-21 23:15:21 stage2 rc=0
+12-21 23:15:28 success: kernelsu loaded, chain_status=ok
+uid=0(root) gid=0(root) groups=0(root) context=u:r:ksu:s0

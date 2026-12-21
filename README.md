@@ -6,9 +6,10 @@
 - **KernelSU 3.3.2 / 32767 LKM**：用 Android Clang 11.0.2 针对 RMO 5.4.295 重新编译 `kernelsu.ko`，通过 `kln=` + fake kallsyms + `load_ko` 加载成功，`su` 可用。
 - **KernelSU Manager 识别**：显示「工作中 [越狱模式]」，版本 `32767-7`。
 - **软件部署**：KernelSU Manager、GKD v1.13.2、TelemetryCleaner v1.7、Shizuku、CorePatch 4.9、Hail v1.11.0、HMA v3.8.3 已安装；GKD 无障碍已授权并运行，TelemetryCleaner 已通过 Root 连接。
+- **持久化 / 自动 Root（对比 iQOO Z5）**：Termux + Termux:Boot + Termux:Widget + RerootOneTap + 本地 ADB TCP `127.0.0.1:5555`。重启后 `Termux:Boot` 自动执行 `~/reroot.sh`，在本机依次完成 W1+W1b、W2 与 KernelSU 加载，无需电脑干预。
 - **TelemetryCleaner 附件**：仓库内附带用户提供的 `TelemetryCleaner-v1.7.apk`。
 
-> 当前为 **单次开机（per-boot）临时 Root**。设备重启后 SELinux 恢复 Enforcing、KernelSU 模块消失；重新执行 `scripts/stage1-w1.sh` + `scripts/stage2-w2.sh` 即可恢复。APK 安装与 `/data/adb` 数据会保留。
+> 当前为 **Bootloader 锁定下的每 boot 自动恢复 Root**（非修改 boot 分区的传统永久 Root）：重启后 SELinux 先恢复 Enforcing、KernelSU 模块不在，但 Termux:Boot 会自动重新运行 GhostLock 并加载 KernelSU。APK 安装与 `/data/adb` 数据会保留。
 
 ---
 
@@ -64,7 +65,29 @@ setmgr   20480  0 - Live ...
 
 KernelSU Manager 界面显示 **「工作中 [越狱模式]」**，版本 `32767-7`。
 
-### 2.3 已安装软件
+### 2.3 持久化 / 自动 Root 实测
+
+设备重启后无需连接电脑，`Termux:Boot` 自动完成整条链路：
+
+```text
+Termux:Boot (BOOT_COMPLETED)
+  -> ~/.termux/boot/01-reroot.sh
+  -> ~/reroot.sh
+  -> Termux 内置 adb connect 127.0.0.1:5555
+  -> /data/local/tmp/rmo217/e8_mh --write1   (W1 + W1b)
+  -> /data/local/tmp/rmo217/e8_mh            (W2 + chain_hook)
+  -> kernelsu.ko + gidfix.ko + ksud stages
+```
+
+实测证据（重启后）：
+- `/data/data/com.termux/files/home/reroot-boot.log`：`KernelSU 临时 root 已就绪，请打开 KernelSU 管理器授权应用`
+- `reroot.log`：`stage2 rc=0`、`success: kernelsu loaded, chain_status=ok`、`uid=0(root) gid=0(root) ... context=u:r:ksu:s0`
+- `/proc/modules`：`kernelsu`、`gidfix` 已加载
+- KernelSU Manager 显示 **「工作中 [越狱模式]」**（见 `docs/evidence/ksu_after_autoboot.png`）
+
+**Honor MagicOS 关键点**：必须在 `设置 > 应用 > 应用启动管理` 中把 `Termux`、`Termux:Boot`、`Termux:Widget` 改为 **手动管理**，并打开 **允许自启动 / 允许关联启动 / 允许后台活动**；否则系统不会把 `BOOT_COMPLETED` 交给 Termux:Boot（实测未设置时 `reroot-boot.log` 不会产生）。
+
+### 2.4 已安装软件
 
 | 应用 | 包名 | 状态 |
 |---|---|---|
@@ -75,6 +98,10 @@ KernelSU Manager 界面显示 **「工作中 [越狱模式]」**，版本 `32767
 | CorePatch | `com.coderstory.toolkit` | v4.9，已安装（需 LSPosed/Vector 激活） |
 | Hail | `com.aistra.hail` | v1.11.0，已安装（需 LSPosed/Vector 激活） |
 | Hide My Applist | `com.tsng.hidemyapplist` | v3.8.3，已安装（需 LSPosed/Vector 激活） |
+| Termux | `com.termux` | 0.118.3，内置 `android-tools` + `adb`，用于本机自动重获 Root |
+| Termux:Boot | `com.termux.boot` | 0.8.1，开机自动执行 `~/.termux/boot/01-reroot.sh` |
+| Termux:Widget | `com.termux.widget` | 0.15.0，桌面快捷方式 `~/.shortcuts/Reroot.sh` |
+| 一键Root | `com.lyco.reroot` | RerootOneTap，手动一键触发 Termux `reroot.sh` |
 
 > Zygisk / LSPosed 框架尚未激活，因此 CorePatch / Hail / HMA 目前仅安装、未生效。
 
@@ -161,10 +188,16 @@ W2 副写会把 `init_cred->gid` 改成 `2692265856`（`0xA078B770` 样式），
 │   └── setmgr/                     # setmgr.ko 源码
 ├── patches/
 │   └── ghostlock-rmo217-mmaphold.patch
+├── termux/
+│   ├── reroot.sh                   # Termux 本机自动重获 root 主脚本
+│   ├── 01-reroot.sh                # ~/.termux/boot/ 开机自启入口
+│   ├── Reroot.sh                   # ~/.shortcuts/ 桌面快捷方式
+│   └── termux.properties           # allow-external-apps=true
 ├── scripts/
 │   ├── deploy-device.sh
 │   ├── stage1-w1.sh
 │   ├── stage2-w2.sh
+│   ├── setup-persistent-root.sh    # 部署 Termux/Boot/本地 ADB 持久化
 │   └── verify-device.sh
 └── docs/
     ├── RMO217-WORKING.md
@@ -221,6 +254,26 @@ sig_enforce=N
 ```
 
 预期 `uid=0(root) ... context=u:r:ksu:s0`，`ksud 3.3.2 (uapi: 7)`，Manager/GKD/TelemetryCleaner 等包存在。
+
+### 5.5 持久化 / 开机自动 Root（类似 iQOO Z5）
+
+先保证当前已 root，然后执行：
+
+```bash
+TERMUX_APK=/path/termux-app.apk \
+TERMUX_BOOT_APK=/path/termux-boot.apk \
+TERMUX_WIDGET_APK=/path/termux-widget.apk \
+REROOT_APK=/path/RerootOneTap.apk \
+./scripts/setup-persistent-root.sh
+```
+
+脚本会安装/配置 Termux 套件、生成并授权 Termux ADB key、部署 `~/reroot.sh` 与 `~/.termux/boot/01-reroot.sh`、安装 Termux `android-tools` 并升级 `libc++`、设置 `persist.adb.tcp.port=5555`。
+
+然后必须在手机上设置：
+
+> **设置 > 应用 > 应用启动管理** → 将 **Termux / Termux:Boot / Termux:Widget** 改为 **手动管理**，打开 **允许自启动、允许关联启动、允许后台活动**。
+
+之后重启即可自动恢复 Root。也可安装 `com.lyco.reroot`（一键Root）或把 `~/.shortcuts/Reroot.sh` 放到 Termux:Widget 桌面快捷方式手动一键触发。
 
 ---
 

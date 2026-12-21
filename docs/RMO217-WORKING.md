@@ -101,3 +101,28 @@ Manager 是在 kernelsu.ko 加载之后才安装的，模块初始化时 `track_
 
 ## 附件
 - `apks/TelemetryCleaner-v1.7.apk`（SHA-256 `04eefc57c6c13f1d6bcbe93d3d0b7ab0131dab7cdede052682cdc02448e3c287`）
+
+## 持久化 / 开机自动 Root（2026-12-21 23:15 实测）
+
+目标：对齐 iQOO Z5 的「脱机手机端自动重获 Root」体验，重启后无需电脑，由手机自身完成 GhostLock + KernelSU 加载。
+
+### 组件
+- Termux 0.118.3（内置 `android-tools` 37.0.1 + `adb`，并升级 `libc++` 30 修复 `_ZNSt6__ndk113__hash_memoryEPKvm` 链接错误）
+- Termux:Boot 0.8.1：开机执行 `/data/data/com.termux/files/home/.termux/boot/01-reroot.sh`
+- Termux:Widget 0.15.0：桌面快捷方式 `~/.shortcuts/Reroot.sh`
+- RerootOneTap `com.lyco.reroot`：手动一键触发
+- `persist.adb.tcp.port=5555`：重启后 adbd 监听 `*:5555`
+- Termux ADB key 写入 `/data/misc/adb/adb_keys`，本地 `adb connect 127.0.0.1:5555` 免授权
+- `~/reroot.sh`：检测 `kernelsu` 已加载则退出；否则依次执行 `e8_mh --write1`（W1+W1b）→ 校验 `sig_enforce=N` → `e8_mh`（W2+chain_hook）→ 等待 `chain_status=ok` 且 `su 0 id` 成功
+
+### Honor MagicOS 关键设置
+`设置 > 应用 > 应用启动管理` 中将 Termux、Termux:Boot、Termux:Widget 改为「手动管理」，打开「允许自启动 / 允许关联启动 / 允许后台活动」。
+未设置前重启 `reroot-boot.log` 不产生；设置后重启 Termux:Boot 正常收到 `BOOT_COMPLETED`。
+
+### 重启后实测证据
+- `reroot-boot.log`：`KernelSU 临时 root 已就绪，请打开 KernelSU 管理器授权应用`
+- `reroot.log`：`stage2 rc=0`、`success: kernelsu loaded, chain_status=ok`、`uid=0(root) gid=0(root) groups=0(root) context=u:r:ksu:s0`
+- `/proc/modules`：`kernelsu 262144 0`、`gidfix 20480 0`
+- KernelSU Manager：`工作中 [越狱模式]`，版本 `32767-7`（`evidence/ksu_after_autoboot.png`）
+
+> 说明：Bootloader 锁定下仍属于「每 boot 自动恢复」的持久化 Root，不是修改 boot 分区的传统永久 Root。
