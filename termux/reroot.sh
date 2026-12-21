@@ -5,8 +5,10 @@ export PATH="$PREFIX/bin:$PATH"
 export TMPDIR="$PREFIX/tmp"
 export LD_LIBRARY_PATH="$PREFIX/lib"
 LOG="$HOME/reroot.log"
+SLOG="/storage/emulated/0/Download/honor-reroot.log"
 mkdir -p "$TMPDIR"
-log() { printf '%s %s\n' "$(date '+%m-%d %H:%M:%S')" "$*" >> "$LOG"; }
+if [ -d /storage/emulated/0/Download ]; then touch "$SLOG" 2>/dev/null || SLOG=""; fi
+log() { printf '%s %s\n' "$(date '+%m-%d %H:%M:%S')" "$*" >> "$LOG"; [ -n "$SLOG" ] && printf '%s %s\n' "$(date '+%m-%d %H:%M:%S')" "$*" >> "$SLOG" 2>/dev/null; }
 LOCK="$HOME/.reroot.lock"
 if ! mkdir "$LOCK" 2>/dev/null; then
   if [ -f "$LOCK/pid" ] && kill -0 "$(cat "$LOCK/pid")" 2>/dev/null; then

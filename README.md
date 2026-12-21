@@ -159,7 +159,7 @@ W2 副写会把 `init_cred->gid` 改成 `2692265856`（`0xA078B770` 样式），
 4. `magiskpolicy --apply ksu_rules --live`
 5. `load_ko kernelsu.ko "kln=0x... level=3 permissive=1 allow_shell=1"`
 6. `load_ko gidfix.ko "kln=0x..."`
-7. `ksud install` + `post-fs-data` / `services` / `boot-completed`
+7. `ksud install` + `post-fs-data` / `services` / `boot-completed`（加载链使用已验证的 `ksud 3.3.0`，Manager 首次打开后会自行把 `/data/adb/ksud` 更新到 3.3.2）
 
 ---
 
