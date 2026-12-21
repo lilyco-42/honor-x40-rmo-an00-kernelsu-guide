@@ -1,0 +1,102 @@
+=== rmo chain start Mon Dec 21 22:16:48 CST 2026 pid=20152 ===
+id: gid 3070809856: No such file or directory
+Permissive
+5.4.295-qgki-g572a92298ad8
+panic_on_oops=1 -> 0; kptr_restrict=2 -> 0
+KLN=ffffffd9903c2208
+sig_enforce=N
+merge: 198623 overlaid, 4 kept-fake, 4274 drift
+fake kallsyms bind-mounted
+magiskpolicy exit=0
+[*] read /data/local/tmp/ksu_fne/kernelsu.ko (447416 bytes)
+[*] symtab: 3028 symbols
+[*] undefined symbols to resolve: 157
+[*] resolved 157/157 from /proc/kallsyms
+[*] patched 157 symbols to SHN_ABS; 0 unresolved
+[*] loading via init_module (flags=0, vermagic flags-only compare)
+[+] module loaded OK!
+ksu load rc=0
+KSU LOADED: kernelsu 262144 0 - Live 0xffffffd9801c2000 (OE)
+--- gidfix.ko ---
+[*] read /data/local/tmp/ksu_fne/gidfix.ko (10056 bytes)
+[*] symtab: 51 symbols
+[*] undefined symbols to resolve: 2
+[*] resolved 2/2 from /proc/kallsyms
+[*] patched 2 symbols to SHN_ABS; 0 unresolved
+[*] loading via init_module (flags=0, vermagic flags-only compare)
+[+] module loaded OK!
+gidfix load rc=0
+--- ksud install ---
+install exit=0
+/data/adb:
+total 4798
+drwx------  3 root   root          3452 2026-12-21 22:17 .
+drwxrwx--x 66 system system        4096 2026-12-21 22:13 ..
+drwxrwxrwx  3 root   3070809856    3452 2026-12-21 22:17 ksu
+-rwxr-xr-x  1 root   3070809856 4892712 2026-12-21 22:17 ksud
+
+/data/adb/ksu:
+total 9
+drwxrwxrwx 3 root 3070809856 3452 2026-12-21 22:17 .
+drwx------ 3 root root       3452 2026-12-21 22:17 ..
+drwxrwxrwx 2 root 3070809856 3452 2026-12-21 22:17 bin
+
+/data/adb/ksu/bin:
+total 1830
+drwxrwxrwx 2 root 3070809856    3452 2026-12-21 22:17 .
+drwxrwxrwx 3 root 3070809856    3452 2026-12-21 22:17 ..
+-rwxr-xr-x 1 root 3070809856  154248 2026-12-21 22:17 bootctl
+-rwxr-xr-x 1 root 3070809856 1710600 2026-12-21 22:17 busybox
+lrwxrwxrwx 1 root 3070809856      14 2026-12-21 22:17 ksud -> /data/adb/ksud
+lrwxrwxrwx 1 root 3070809856      14 2026-12-21 22:17 resetprop -> /data/adb/ksud
+--- ksud stages ---
+post-fs-data exit=0
+services exit=0
+boot-completed exit=0
+==> /data/local/tmp/ksu_fne/stage_postfs.log <==
+
+==> /data/local/tmp/ksu_fne/stage_services.log <==
+
+==> /data/local/tmp/ksu_fne/stage_boot.log <==
+--- test su ---
+total 1830
+drwxrwxrwx 2 root 3070809856    3452 2026-12-21 22:17 .
+drwxrwxrwx 3 root 3070809856    3452 2026-12-21 22:17 ..
+-rwxr-xr-x 1 root 3070809856  154248 2026-12-21 22:17 bootctl
+-rwxr-xr-x 1 root 3070809856 1710600 2026-12-21 22:17 busybox
+lrwxrwxrwx 1 root 3070809856      14 2026-12-21 22:17 ksud -> /data/adb/ksud
+lrwxrwxrwx 1 root 3070809856      14 2026-12-21 22:17 resetprop -> /data/adb/ksud
+error: unrecognized subcommand 'su'
+
+  tip: a similar subcommand exists: 'sulogd'
+
+Usage: ksud <COMMAND>
+
+For more information, try '--help'.
+/data/local/tmp/ksu_fne/chain_hook.sh[76]: /data/adb/ksu/bin/su: inaccessible or not found
+6,15489,210107469,-;[2026:12:21 22:17:03](0)[20204:load_ko]KernelSU: reboot kprobe registered successfully
+6,15490,210255384,-;[2026:12:21 22:17:03](0)[20204:load_ko]KernelSU: late load mode, skipping kprobe hooks
+6,15491,210255392,-;[2026:12:21 22:17:03](0)[20204:load_ko]KernelSU: SELinux permissive or disabled, apply rules!
+4,15492,210465246,-;[2026:12:21 22:17:03](0)[20204:load_ko]KernelSU: Type ksu already exists
+4,15493,210497320,-;[2026:12:21 22:17:03](0)[20204:load_ko]KernelSU: Type ksu_file already exists
+6,15494,210593230,-;[2026:12:21 22:17:03](0)[20204:load_ko]KernelSU: class memfd_file does not exist
+6,15495,210593237,-;[2026:12:21 22:17:03](0)[20204:load_ko]KernelSU: class memfd_file does not exist
+6,15496,210593240,-;[2026:12:21 22:17:03](0)[20204:load_ko]KernelSU: class memfd_file does not exist
+6,15497,210593243,-;[2026:12:21 22:17:03](0)[20204:load_ko]KernelSU: class memfd_file does not exist
+6,15498,210593246,-;[2026:12:21 22:17:03](0)[20204:load_ko]KernelSU: class memfd_file does not exist
+6,15506,210895984,-;[2026:12:21 22:17:04](0)[20204:load_ko]KernelSU: ksu: applied kernelsu rules on 5.4
+6,15507,210962820,-;[2026:12:21 22:17:04](0)[20204:load_ko]KernelSU: Cached su SID: 2171
+6,15508,210962836,-;[2026:12:21 22:17:04](0)[20204:load_ko]KernelSU: Cached zygote SID: 1187
+6,15509,210962849,-;[2026:12:21 22:17:04](0)[20204:load_ko]KernelSU: Cached init SID: 72
+6,15510,210962856,-;[2026:12:21 22:17:04](0)[20204:load_ko]KernelSU: Cached adbd SID: 2157
+6,15511,210962870,-;[2026:12:21 22:17:04](0)[20204:load_ko]KernelSU: Cached ksu_file SID: 2172
+3,15512,210963131,-;[2026:12:21 22:17:04](0)[20204:load_ko]KernelSU: load_allow_list open file failed: -2
+6,15513,210963140,-;[2026:12:21 22:17:04](0)[20204:load_ko]KernelSU: hook_manager: ksu_hook_manager_init called
+6,15514,210963142,-;[2026:12:21 22:17:04](0)[20204:load_ko]KernelSU: ksu54: bring-up level=3
+6,15515,211144455,-;[2026:12:21 22:17:04](0)[20204:load_ko]KernelSU: ksu54: permanent CFI-slot gates installed (5)
+6,15516,211144467,-;[2026:12:21 22:17:04](0)[20204:load_ko]KernelSU: feature: registered handler for kernel_umount (id=1)
+6,15517,211144471,-;[2026:12:21 22:17:04](0)[20204:load_ko]KernelSU: feature: registered handler for su_compat (id=0)
+6,15519,211313727,-;[2026:12:21 22:17:04](0)[20204:load_ko]KernelSU: ksu54: oplus_root_check_succ not found, skip patch
+6,15520,211475695,-;[2026:12:21 22:17:04](0)[20204:load_ko]KernelSU: ksu54: oplus_invoke_syscall not found, skip patch
+6,15521,211580543,-;[2026:12:21 22:17:04](0)[20204:load_ko]KernelSU: ksu54: permissive=1, keep SELinux state unchanged (0)
+=== rmo chain end Mon Dec 21 22:17:09 CST 2026 ===

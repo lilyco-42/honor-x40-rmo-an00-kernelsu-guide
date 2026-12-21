@@ -1,0 +1,305 @@
+# HONOR X40 (RMO-AN00) GhostLock 临时 Root + KernelSU 3.3.2 LKM 实战进度
+
+本仓库记录在 **Bootloader 锁定状态** 下的 **HONOR X40 (`RMO-AN00`, MagicOS 7.1 / Android 13, Linux `5.4.295-qgki-g572a92298ad8`)** 上打通以下整套链路的实测过程、关键修复、可复现脚本与当前产物：
+
+- **GhostLock 临时 Root**：W1（SELinux Permissive）+ W1b（关闭模块签名强制 `sig_enforce=N`）+ W2（`child uid=0`）在真机一次跑通。
+- **KernelSU 3.3.2 / 32767 LKM**：用 Android Clang 11.0.2 针对 RMO 5.4.295 重新编译 `kernelsu.ko`，通过 `kln=` + fake kallsyms + `load_ko` 加载成功，`su` 可用。
+- **KernelSU Manager 识别**：显示「工作中 [越狱模式]」，版本 `32767-7`。
+- **软件部署**：KernelSU Manager、GKD v1.13.2、TelemetryCleaner v1.7、Shizuku、CorePatch 4.9、Hail v1.11.0、HMA v3.8.3 已安装；GKD 无障碍已授权并运行，TelemetryCleaner 已通过 Root 连接。
+- **TelemetryCleaner 附件**：仓库内附带用户提供的 `TelemetryCleaner-v1.7.apk`。
+
+> 当前为 **单次开机（per-boot）临时 Root**。设备重启后 SELinux 恢复 Enforcing、KernelSU 模块消失；重新执行 `scripts/stage1-w1.sh` + `scripts/stage2-w2.sh` 即可恢复。APK 安装与 `/data/adb` 数据会保留。
+
+---
+
+## 1. 目标设备与环境
+
+| 项目 | 实测值 |
+|---|---|
+| 机型 / 代号 | HONOR X40 (`RMO-AN00`) |
+| 系统版本 | MagicOS 7.1 / Android 13 (SDK 33) |
+| 内核版本 | `5.4.295-qgki-g572a92298ad8` (`aarch64`) |
+| 内核编译选项 | `CONFIG_CFI_CLANG=y`, `CONFIG_CFI_CLANG_SHADOW=y`, `CONFIG_LTO_CLANG=y`, `CONFIG_MODVERSIONS=y`, `CONFIG_MODULE_SIG_FORCE=y`, `CONFIG_MODULE_SIG_ALL=y` |
+| 栈保护 | 全局 `__stack_chk_guard`（非 per-task sysreg 形式） |
+| Bootloader | Locked |
+| 内核源码基线 | Honor holi 5.4.180 源码树（`Code_Opensource/kernel`，含 `blair/RMO` DTS）+ RMO 5.4.295 `config` / kheaders |
+| 编译工具链 | Android Clang 11.0.2 (`clang-r383902b`) + LLD 11 |
+
+---
+
+## 2. 当前实测结果
+
+### 2.1 GhostLock 临时 Root
+
+- W1：`SELinux DISABLED`，`getenforce=Permissive`
+- W1b：`SIG_ENFORCE DISABLED`，`/sys/module/module/parameters/sig_enforce=N`
+- W2：`child uid = 0` / `child is root!` / `ROOT ACHIEVED`
+
+### 2.2 KernelSU
+
+```text
+$ adb shell 'su 0 id'
+uid=0(root) gid=0(root) groups=0(root) context=u:r:ksu:s0
+
+$ adb shell 'su 0 /data/adb/ksud --version'
+ksud 3.3.2 (uapi: 7)
+
+$ adb shell 'su 0 /data/adb/ksud debug info'
+version: 32767
+flags: 0x5
+uapi_version: 7
+features: 0x7
+lkm: true
+late_load: true
+runtime_mode: late-load
+```
+
+`/proc/modules` 中已加载：
+
+```text
+kernelsu 262144 1 - Live ...
+gidfix   20480  0 - Live ...
+setmgr   20480  0 - Live ...
+```
+
+KernelSU Manager 界面显示 **「工作中 [越狱模式]」**，版本 `32767-7`。
+
+### 2.3 已安装软件
+
+| 应用 | 包名 | 状态 |
+|---|---|---|
+| KernelSU Manager | `me.weishu.kernelsu` | v3.3.2 / 32767，已识别 Root |
+| GKD | `li.songe.gkd` | v1.13.2，无障碍服务已授权并运行 |
+| TelemetryCleaner | `com.eynnzerr.telemetrycleaner` | v1.7，Root 已连接，检测到 3 个遥测组件 |
+| Shizuku | `moe.shizuku.privileged.api` | 已通过 Root 启动服务 |
+| CorePatch | `com.coderstory.toolkit` | v4.9，已安装（需 LSPosed/Vector 激活） |
+| Hail | `com.aistra.hail` | v1.11.0，已安装（需 LSPosed/Vector 激活） |
+| Hide My Applist | `com.tsng.hidemyapplist` | v3.8.3，已安装（需 LSPosed/Vector 激活） |
+
+> Zygisk / LSPosed 框架尚未激活，因此 CorePatch / Hail / HMA 目前仅安装、未生效。
+
+---
+
+## 3. 关键技术点与修复
+
+### 3.1 W1 中段暂停：`GL_MMAP_HOLD=1`
+
+原 W1 在 MCAST stamp 后等 waiter 回用户态再 punch，期间 waiter 内核栈上的 stale `rt_waiter` 会被深栈路径覆写。修复：
+
+- 源缓冲区放在两页 mmap 的页尾 256 字节处，第 2 页不 touch；
+- helper 线程对 50,000 个 VMA 做 `mprotect`，持 `mmap_write_lock` 约 20~30ms；
+- waiter 在 `do_ip_setsockopt` 的 `copy_from_user` 拷完前 256 字节后于第 2 页 fault 阻塞在 `mmap_lock` 上，consumer 在其仍阻塞内核时完成 punch。
+
+### 3.2 避开 `do_ip_setsockopt` 栈 canary：改用 ping socket
+
+UDP carrier 多一层 `udp_setsockopt(0x10)`，导致 `waiter->deadline` 写落在 `do_ip_setsockopt` 栈 canary 上。改用：
+
+```c
+socket(AF_INET, SOCK_DGRAM, IPPROTO_ICMP)
+```
+
+`ping_prot.setsockopt = ip_setsockopt`（少 0x10 帧），`copy base = S - 0x250`，`X = copy + 0xB0`，即 **`MCAST_SHIFT=22`**；完整 waiter（含 prio/deadline）在前 256 字节内，canary 不受影响。
+
+### 3.3 RMO KernelSU 模块构建
+
+- 内核树：`~/.buildtmp/honor-x40/ksu-rmo/kernel`（holi 5.4.180 源码 + `config-rmo-an00.txt`）
+  - `Makefile`：`SUBLEVEL = 295`
+  - `.config`：`CONFIG_LOCALVERSION="-qgki-g572a92298ad8"`，关闭 `CONFIG_LOCALVERSION_AUTO`
+- KernelSU 源码：`vivo/work/ksu_z5/ksu11/src/kernel`（带 5.4 `sucompat.c` execve 修复）+ 补齐 `src/uapi`
+- 工具链：Android Clang 11.0.2 / LLD 11
+- 产物 `deploy/kernelsu.ko`：
+  - `vermagic=5.4.295-qgki-g572a92298ad8 SMP preempt mod_unload modversions aarch64`
+  - 已用 `empty_versions.py` 清空 `__versions`，绕过 MODVERSIONS CRC
+  - 157 个未定义符号全部由 RMO kallsyms 解析
+
+### 3.4 `gidfix.ko`
+
+W2 副写会把 `init_cred->gid` 改成 `2692265856`（`0xA078B770` 样式），导致 `id` 报 `gid ... No such file or directory`。`gidfix.ko` 在模块加载后通过 `kallsyms_lookup_name("init_cred")` 把 `gid/sgid/egid/fsgid` 修复为 0，并修复被污染的 `suid`。
+
+### 3.5 `setmgr.ko`
+
+当前这次启动中，Manager APK 是在 `kernelsu.ko` 加载 **之后** 才安装的，模块初始化执行 `track_throne(false)` 时 `/data/system/packages.list` 里还没有 Manager，导致 `ksu_manager_appid=-1`，Manager 显示「不支持」。`setmgr.ko` 通过 `kallsyms_lookup_name` 找到 `ksu_set_manager_appid` 并调用，将其设为 `10073`。
+
+> 下次开机重新加载 `kernelsu.ko` 时 Manager 已经安装，`track_throne(false)` 会自动识别，不再需要 `setmgr.ko`。
+
+### 3.6 加载链
+
+`chain_hook.sh` 在 root child 中执行：
+
+1. 设置 `panic_on_oops=0`、`kptr_restrict=0`
+2. 用 `fne_syms.txt` + `slide.txt` 生成运行时 fake kallsyms，并与真实 `/proc/kallsyms` 合并
+3. `mount --bind fake_kallsyms /proc/kallsyms`
+4. `magiskpolicy --apply ksu_rules --live`
+5. `load_ko kernelsu.ko "kln=0x... level=3 permissive=1 allow_shell=1"`
+6. `load_ko gidfix.ko "kln=0x..."`
+7. `ksud install` + `post-fs-data` / `services` / `boot-completed`
+
+---
+
+## 4. 仓库结构
+
+```text
+.
+├── README.md
+├── apks/
+│   └── TelemetryCleaner-v1.7.apk
+├── deploy/
+│   ├── kernelsu.ko                 # RMO 5.4.295 KernelSU 3.3.2 模块
+│   ├── gidfix.ko                   # init_cred gid 修复模块
+│   ├── setmgr.ko                   # 现场设置 Manager appid（仅首次安装 Manager 后需要）
+│   ├── klnprobe.ko / probe.ko      # 加载链诊断模块
+│   ├── chain_hook.sh               # root child 加载链
+│   ├── ksu_rules                   # KernelSU sepolicy 规则
+│   ├── ksud / magiskpolicy         # KernelSU / Magisk 用户态工具
+│   ├── load_ko / kmsg_dumper       # 模块加载与 kmsg 采集工具
+│   ├── fne_syms.txt.gz             # RMO 符号表（解压后为 fne_syms.txt）
+│   ├── ghostlock_rmo217            # 实测通过版 GhostLock 二进制
+│   └── ghostlock_rmo217_chain      # 当前源码构建（已含 chain 启动补丁）
+├── ghostlock/                      # GhostLock RMO 工作源码
+├── modules/
+│   ├── gidfix/                     # gidfix.ko 源码
+│   └── setmgr/                     # setmgr.ko 源码
+├── patches/
+│   └── ghostlock-rmo217-mmaphold.patch
+├── scripts/
+│   ├── deploy-device.sh
+│   ├── stage1-w1.sh
+│   ├── stage2-w2.sh
+│   └── verify-device.sh
+└── docs/
+    ├── RMO217-WORKING.md
+    └── evidence/
+```
+
+---
+
+## 5. 使用步骤
+
+> 环境：Linux + `adb`；设备已开启 USB 调试。可通过 `ADB_SERIAL=序列号` 指定设备。
+
+### 5.1 推送部署文件
+
+```bash
+./scripts/deploy-device.sh
+```
+
+会把 `deploy/` 推到 `/data/local/tmp/ksu_fne/`，把 GhostLock 推到 `/data/local/tmp/rmo217/e8_mh`，解压 `fne_syms.txt` 并补齐执行权限。
+
+### 5.2 阶段一：W1 + W1b
+
+**每次重启后执行一次**：
+
+```bash
+./scripts/stage1-w1.sh
+```
+
+预期输出：
+
+```text
+SELinux DISABLED
+SIG_ENFORCE DISABLED (unsigned modules loadable)
+enforce=Permissive
+sig_enforce=N
+```
+
+### 5.3 阶段二：W2 + KernelSU 加载
+
+在 **同一 boot、新进程** 中执行：
+
+```bash
+./scripts/stage2-w2.sh
+```
+
+预期：`child uid = 0`、`KSU LOADED`、`kernelsu` 出现在 `/proc/modules`、`chain_status=ok`。
+
+> 不要在已经加载 `kernelsu` 的同一 boot 中重复跑 W2：残留 parked waiter 与 KernelSU hook 可能导致内核崩溃重启。恢复后按「阶段一 → 阶段二」重新来一遍即可。
+
+### 5.4 验证
+
+```bash
+./scripts/verify-device.sh
+```
+
+预期 `uid=0(root) ... context=u:r:ksu:s0`，`ksud 3.3.2 (uapi: 7)`，Manager/GKD/TelemetryCleaner 等包存在。
+
+---
+
+## 6. KernelSU 模块构建摘要
+
+```bash
+export PATH=/path/to/clang-r383902b/bin:$PATH
+cd /path/to/kernel-5.4-tree
+make ARCH=arm64 CC=clang LD=ld.lld AR=llvm-ar NM=llvm-nm \
+  OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump STRIP=llvm-strip \
+  HOSTCC=clang HOSTCXX=clang++ CROSS_COMPILE=aarch64-linux-gnu- \
+  LLVM=1 LLVM_IAS=1 modules_prepare -j$(nproc)
+
+K=/path/to/ksu-src/kernel
+make ARCH=arm64 CC=clang LD=ld.lld AR=llvm-ar NM=llvm-nm \
+  OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump STRIP=llvm-strip \
+  HOSTCC=clang HOSTCXX=clang++ CROSS_COMPILE=aarch64-linux-gnu- \
+  LLVM=1 LLVM_IAS=1 M=$K CONFIG_KSU=m KSU54_KSU_VERSION=32767 modules
+```
+
+构建后：
+
+```bash
+python3 empty_versions.py kernelsu.ko kernelsu.novers.ko
+llvm-strip --strip-debug -o deploy/kernelsu.ko kernelsu.novers.ko
+```
+
+详细记录见 [docs/RMO217-WORKING.md](docs/RMO217-WORKING.md)。
+
+---
+
+## 7. TelemetryCleaner 附件
+
+仓库内已附 `TelemetryCleaner v1.7`：
+
+- 文件：[apks/TelemetryCleaner-v1.7.apk](apks/TelemetryCleaner-v1.7.apk)
+- 包名：`com.eynnzerr.telemetrycleaner`，versionCode `10`，minSdk 28，targetSdk 37
+- SHA-256：`04eefc57c6c13f1d6bcbe93d3d0b7ab0131dab7cdede052682cdc02448e3c287`
+- 授权方式：授予 Shizuku 或 KernelSU Root；本机实测通过「使用 Root」连接，界面显示「Root 已连接」，检测到 3 个已安装遥测组件。
+
+```bash
+adb install -r apks/TelemetryCleaner-v1.7.apk
+```
+
+---
+
+## 8. 故障恢复
+
+- 本方案不写 `boot` / `system` / `vendor` 分区，强制重启后即回到原厂 Enforcing 状态。
+- 若重启后 USB 回到 MTP 模式、ADB 不在线：在手机拨号 `*#*#2846579#*#*` → 后台设置 → USB端口设置 → 默认 → 重启 → 解锁屏幕，ADB 即可恢复。
+- 若 `kernelsu.ko` 加载失败，保持 Permissive 状态并查看 `/data/local/tmp/ksu_fne/chain.log`、`kmsg_cap.txt`。
+
+---
+
+## 9. 参考与致谢
+
+| 项目 | 地址 | 用途 |
+|---|---|---|
+| KernelSU | https://github.com/tiann/KernelSU | KernelSU 3.3.2 核心与 `ksud` |
+| GhostLock | https://github.com/R0rt1z2/GhostLock | 临时提权基础引擎 |
+| iQOO Z5 指南 | https://github.com/lilyco-42/iqoo-z5-pd2148-kernelsu-guide | 5.4 LKM / sucompat 修复与部署参考 |
+| Magisk | https://github.com/topjohnwu/Magisk | `magiskpolicy` / sepolicy 工具 |
+| GKD | https://github.com/gkd-kit/gkd | 规则化跳广告与界面自动化 |
+| Shizuku | https://github.com/RikkaApps/Shizuku | 特权 API 服务 |
+
+---
+
+## 10. 联系方式
+
+- **QQ**：`1957374829`
+- **QQ 群**：
+  - Lilyco 开发交流群：`1007404002`
+  - Lilyco 粉丝群 3：`1025622267`
+  - Lilyco 卫戍协议群 2：`1105522922`
+- **X (Twitter)**：[@lilyco42_42](https://x.com/lilyco42_42)
+- **微信 (WeChat)**：`lilyco42`
+- **Telegram**：[@Goth_DongHaitang](https://t.me/Goth_DongHaitang)
+- **Discord**：[discord.gg/jkZSVqbCJ](https://discord.gg/jkZSVqbCJ)
+
+---
+
+> **免责声明**：本仓库仅记录个人自有设备上的 Android 内核模块调试、临时 Root 与系统定制技术研究过程，除用户自行提供的 `TelemetryCleaner-v1.7.apk` 外，不含任何受版权保护的第三方闭源 APK 或私有密钥。请仅在个人自有设备与合法合规场景下测试使用。

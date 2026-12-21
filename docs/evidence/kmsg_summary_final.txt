@@ -1,0 +1,69 @@
+6,100072,9668226832,-;[2026:12:21 21:52:12](0)[8897:load_ko]rmo_kln_probe: kln=0xffffffeec0fc2208 init_cred=0xffffffeec3968098 init_task=0xffffffeec395c940 cred_off=2112 comm_off=2128 sizeof_task=4096
+7,100073,9668226856,-;[2026:12:21 21:52:12](0)[8897:load_ko]initcall init_module.cfi_jt+0x0/0x4 [klnprobe] returned 0 after 313520 usecs
+4,100074,9668226866,-;[2026:12:21 21:52:12](0)[8897:load_ko]boottime 9668.226861639 : [WARNING] init_module.cfi_jt+0x0/0x4 [klnprobe] 313520 usecs
+6,100122,9669567671,-;[2026:12:21 21:52:13](0)[8907:load_ko]KernelSU: welcome to KernelSU version 32767, package name me.weishu.kernelsu
+1,100123,9669567673,-;[2026:12:21 21:52:13](0)[8907:load_ko]KernelSU: shell is allowed at init!
+6,100124,9669567681,-;[2026:12:21 21:52:13](0)[8907:load_ko]KernelSU: initializing symbol resolver
+6,100159,9670112707,-;[2026:12:21 21:52:14](0)[8907:load_ko]KernelSU: ksu54: tasklist=ffffffeec38e5040 tp=ffffffeec3b071d8 mntns=ffffffeec31d7ea0 selinux_state=ffffffeec3b4a000 blob=ffffffeec332cbf4
+6,100160,9670290251,-;[2026:12:21 21:52:14](0)[8907:load_ko]KernelSU: ksu: resolver ready init_mm=ffffffeec398d5a8
+6,100163,9670482666,-;[2026:12:21 21:52:14](0)[8907:load_ko]KernelSU: sys_call_table=0xffffffeec31bf458
+6,100164,9670482681,-;[2026:12:21 21:52:14](0)[8907:load_ko]KernelSU: ksu54: skip ni-slot dispatcher install
+6,100165,9670482690,-;[2026:12:21 21:52:14](0)[8907:load_ko]KernelSU: feature: feature management initialized
+6,100166,9670482695,-;[2026:12:21 21:52:14](0)[8907:load_ko]KernelSU: feature: registered handler for sulog (id=2)
+6,100167,9670482703,-;[2026:12:21 21:52:14](0)[8907:load_ko]KernelSU: feature: registered handler for adb_root (id=3)
+6,100168,9670482706,-;[2026:12:21 21:52:14](0)[8907:load_ko]KernelSU: lsm_hook: init, tracked hooks=0
+6,100169,9670676716,-;[2026:12:21 21:52:14](0)[8907:load_ko]KernelSU: selinux_hide54: captured clean policy: 1402852 bytes, 3888 types, 103 classes
+6,100170,9670676729,-;[2026:12:21 21:52:14](0)[8907:load_ko]KernelSU: feature: registered handler for selinux_hide (id=4)
+6,100171,9670676733,-;[2026:12:21 21:52:14](0)[8907:load_ko]KernelSU: feature: registered handler for shell_su_adb_only (id=6)
+6,100172,9670676737,-;[2026:12:21 21:52:14](0)[8907:load_ko]KernelSU: KernelSU IOCTL Commands:
+6,100173,9670676741,-;[2026:12:21 21:52:14](0)[8907:load_ko]KernelSU:   GRANT_ROOT         = 0x00004b01
+6,100174,9670676746,-;[2026:12:21 21:52:14](0)[8907:load_ko]KernelSU:   GET_INFO           = 0x80104b02
+6,100175,9670676748,-;[2026:12:21 21:52:14](0)[8907:load_ko]KernelSU:   GET_INFO_LEGACY    = 0x80004b02
+6,100176,9670676752,-;[2026:12:21 21:52:14](0)[8907:load_ko]KernelSU:   REPORT_EVENT       = 0x40004b03
+6,100177,9670676755,-;[2026:12:21 21:52:14](0)[8907:load_ko]KernelSU:   SET_SEPOLICY       = 0xc0004b04
+6,100178,9670676758,-;[2026:12:21 21:52:14](0)[8907:load_ko]KernelSU:   CHECK_SAFEMODE     = 0x80004b05
+6,100179,9670676762,-;[2026:12:21 21:52:14](0)[8907:load_ko]KernelSU:   CHECK_FASTBOOTD    = 0x80004b17
+6,100180,9670676765,-;[2026:12:21 21:52:14](0)[8907:load_ko]KernelSU:   GET_ALLOW_LIST     = 0xc0004b06
+6,100181,9670676768,-;[2026:12:21 21:52:14](0)[8907:load_ko]KernelSU:   GET_DENY_LIST      = 0xc0004b07
+6,100182,9670676771,-;[2026:12:21 21:52:14](0)[8907:load_ko]KernelSU:   NEW_GET_ALLOW_LIST = 0xc0044b06
+6,100183,9670676773,-;[2026:12:21 21:52:14](0)[8907:load_ko]KernelSU:   NEW_GET_DENY_LIST  = 0xc0044b07
+6,100184,9670676776,-;[2026:12:21 21:52:14](0)[8907:load_ko]KernelSU:   UID_GRANTED_ROOT   = 0xc0004b08
+6,100185,9670676779,-;[2026:12:21 21:52:14](0)[8907:load_ko]KernelSU:   UID_SHOULD_UMOUNT  = 0xc0004b09
+6,100186,9670676782,-;[2026:12:21 21:52:14](0)[8907:load_ko]KernelSU:   GET_MANAGER_APPID  = 0x80004b0a
+6,100187,9670676785,-;[2026:12:21 21:52:14](0)[8907:load_ko]KernelSU:   GET_APP_PROFILE    = 0xc0004b0b
+6,100188,9670676788,-;[2026:12:21 21:52:14](0)[8907:load_ko]KernelSU:   SET_APP_PROFILE    = 0x40004b0c
+6,100189,9670676791,-;[2026:12:21 21:52:14](0)[8907:load_ko]KernelSU:   GET_FEATURE        = 0xc0004b0d
+6,100190,9670676795,-;[2026:12:21 21:52:14](0)[8907:load_ko]KernelSU:   SET_FEATURE        = 0x40004b0e
+6,100191,9670676798,-;[2026:12:21 21:52:14](0)[8907:load_ko]KernelSU:   GET_WRAPPER_FD     = 0x40004b0f
+6,100192,9670676801,-;[2026:12:21 21:52:14](0)[8907:load_ko]KernelSU:   MANAGE_MARK        = 0xc0004b10
+6,100193,9670676805,-;[2026:12:21 21:52:14](0)[8907:load_ko]KernelSU:   NUKE_EXT4_SYSFS    = 0x40004b11
+6,100194,9670676807,-;[2026:12:21 21:52:14](0)[8907:load_ko]KernelSU:   ADD_TRY_UMOUNT     = 0x40004b12
+6,100195,9670676811,-;[2026:12:21 21:52:14](0)[8907:load_ko]KernelSU:   SET_INIT_PGRP      = 0x00004b13
+6,100196,9670676814,-;[2026:12:21 21:52:14](0)[8907:load_ko]KernelSU:   GET_SULOG_FD       = 0x40044b14
+6,100197,9670676817,-;[2026:12:21 21:52:14](0)[8907:load_ko]KernelSU:   DISABLE_ESCAPE_TO_ROOT = 0x00004b15
+6,100198,9670676821,-;[2026:12:21 21:52:14](0)[8907:load_ko]KernelSU:   LOOKUP_SYMBOLS     = 0x40184b16
+6,100199,9670676823,-;[2026:12:21 21:52:14](0)[8907:load_ko]KernelSU:   GET_UID_POLICY_SNAPSHOT = 0xc0204b18
+6,100200,9670676826,-;[2026:12:21 21:52:14](0)[8907:load_ko]KernelSU:   GET_UID_POLICY_EVENT_FD = 0x40104b19
+6,100201,9670682739,-;[2026:12:21 21:52:14](0)[8907:load_ko]KernelSU: reboot kprobe registered successfully
+6,100202,9670765811,-;[2026:12:21 21:52:14](0)[8907:load_ko]KernelSU: late load mode, skipping kprobe hooks
+6,100203,9670765823,-;[2026:12:21 21:52:14](0)[8907:load_ko]KernelSU: SELinux permissive or disabled, apply rules!
+6,100204,9670949878,-;[2026:12:21 21:52:14](0)[8907:load_ko]KernelSU: class memfd_file does not exist
+6,100205,9670949887,-;[2026:12:21 21:52:14](0)[8907:load_ko]KernelSU: class memfd_file does not exist
+6,100206,9670949890,-;[2026:12:21 21:52:14](0)[8907:load_ko]KernelSU: class memfd_file does not exist
+6,100207,9670949893,-;[2026:12:21 21:52:14](0)[8907:load_ko]KernelSU: class memfd_file does not exist
+6,100208,9670949896,-;[2026:12:21 21:52:14](0)[8907:load_ko]KernelSU: class memfd_file does not exist
+6,100216,9671108567,-;[2026:12:21 21:52:14](0)[8907:load_ko]KernelSU: ksu: applied kernelsu rules on 5.4
+6,100220,9671151907,-;[2026:12:21 21:52:15](0)[8907:load_ko]KernelSU: Cached su SID: 2180
+6,100221,9671151922,-;[2026:12:21 21:52:15](0)[8907:load_ko]KernelSU: Cached zygote SID: 1187
+6,100222,9671151935,-;[2026:12:21 21:52:15](0)[8907:load_ko]KernelSU: Cached init SID: 72
+6,100223,9671151942,-;[2026:12:21 21:52:15](0)[8907:load_ko]KernelSU: Cached adbd SID: 2172
+6,100224,9671151957,-;[2026:12:21 21:52:15](0)[8907:load_ko]KernelSU: Cached ksu_file SID: 2181
+3,100225,9671152634,-;[2026:12:21 21:52:15](0)[8907:load_ko]KernelSU: load_allow_list open file failed: -2
+6,100226,9671152641,-;[2026:12:21 21:52:15](0)[8907:load_ko]KernelSU: hook_manager: ksu_hook_manager_init called
+6,100227,9671152644,-;[2026:12:21 21:52:15](0)[8907:load_ko]KernelSU: ksu54: bring-up level=3
+6,100228,9671249676,-;[2026:12:21 21:52:15](0)[8907:load_ko]KernelSU: ksu54: permanent CFI-slot gates installed (5)
+6,100229,9671249688,-;[2026:12:21 21:52:15](0)[8907:load_ko]KernelSU: feature: registered handler for kernel_umount (id=1)
+6,100230,9671249692,-;[2026:12:21 21:52:15](0)[8907:load_ko]KernelSU: feature: registered handler for su_compat (id=0)
+6,100231,9671337240,-;[2026:12:21 21:52:15](0)[8907:load_ko]KernelSU: ksu54: oplus_root_check_succ not found, skip patch
+6,100232,9671423222,-;[2026:12:21 21:52:15](0)[8907:load_ko]KernelSU: ksu54: oplus_invoke_syscall not found, skip patch
+6,100233,9671479882,-;[2026:12:21 21:52:15](0)[8907:load_ko]KernelSU: ksu54: permissive=1, keep SELinux state unchanged (0)
