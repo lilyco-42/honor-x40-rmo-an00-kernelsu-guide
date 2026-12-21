@@ -77,22 +77,20 @@ ls -la /data/adb/ksu/bin 2>&1
 grep -aE 'rmo_gidfix|rmo_kln_probe|KernelSU' $D/kmsg_cap.txt 2>/dev/null | tail -n 25
 
 echo "--- USB ADB guard ---"
-# Keep USB ADB alive across boot_completed and prefer mass_storage,adb.
-setprop persist.sys.usb.config mass_storage,adb
-setprop persist.sys.usb.rework 1
-setprop vendor.get_p_usb_rework 1
-# wait for boot_completed, then re-assert USB config and restart adbd path
+# Prefer manufacture,adb (no "mtp" substring, so init keeps sys.usb.set_default=false).
+# Keep rework=true so host vendor control request 0xA5/0x000E can trigger mode 14.
+setprop persist.sys.usb.config manufacture,adb
+setprop persist.sys.usb.rework true
+setprop vendor.get_p_usb_rework true
 i=0
 while [ $i -lt 45 ]; do
   [ "$(getprop sys.boot_completed 2>/dev/null)" = "1" ] && break
   sleep 1
   i=$((i+1))
 done
-pkill -9 usb_port 2>/dev/null
-stop usb_port 2>/dev/null
-setprop sys.usb.config mass_storage,adb
+setprop sys.usb.config manufacture,adb
 sleep 1
-setprop sys.usb.config mass_storage,adb
+setprop sys.usb.config manufacture,adb
 echo "usb guard done: sys.usb.config=$(getprop sys.usb.config) persist=$(getprop persist.sys.usb.config) rework=$(getprop persist.sys.usb.rework) boot=$(getprop sys.boot_completed)"
 
 echo "$kr" > /proc/sys/kernel/kptr_restrict 2>/dev/null
