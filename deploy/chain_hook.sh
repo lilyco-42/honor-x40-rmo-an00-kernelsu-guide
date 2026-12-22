@@ -105,6 +105,12 @@ else
 fi
 echo "usb persist guard done: sys.usb.config=$(getprop sys.usb.config) persist=$(getprop persist.sys.usb.config) rework=$(getprop persist.sys.usb.rework) allow_charging_adb=$AC adb_enabled=$AE boot=$(getprop sys.boot_completed)"
 
+# Kill any KernelSU Manager process that was started before root; otherwise its UI
+# can keep showing the pre-root "不支持" state until the app is force-stopped.
+if command -v runcon >/dev/null 2>&1; then
+  runcon u:r:ksu:s0 am force-stop me.weishu.kernelsu 2>&1 || true
+fi
+
 echo "$kr" > /proc/sys/kernel/kptr_restrict 2>/dev/null
 echo "$po" > /proc/sys/kernel/panic_on_oops 2>/dev/null
 echo ok > $ST

@@ -114,6 +114,7 @@ Termux:Boot (BOOT_COMPLETED)
 - Honor `init` 的 `usb_config.cpp` 会处理 `persist.sys.usb.config`：包含 `mtp` 时置 `sys.usb.set_default=true`，开机被默认 `hisuite,mtp,mass_storage` 覆盖；`manufacture,adb` 会被当成工厂模式重置。最终采用 `persist.sys.usb.config=mass_storage,adb`（不含 `mtp`，且带非 ADB 基础功能），`sys.usb.set_default=false`，由 init 直接拉起 ADB。
 - 不能在已运行 adbd 时再改 `sys.usb.config`，否则会拆掉正在使用的 USB gadget；`chain_hook.sh` 只写持久属性与 setting，不碰当前 `sys.usb.config`。
 - 根子进程在 `u:r:kernel:s0`，直接 `setprop`/`settings` 会被 property_service 拒绝；`chain_hook.sh` 用 `runcon u:r:ksu:s0 sh -c ...` 进入 ksu 域后再写，因此每次重启都会重新钉住 `allow_charging_adb=1`、`persist.sys.usb.config=mass_storage,adb`、`persist.sys.usb.rework=true`。
+- KernelSU Manager 若在 root 完成前已经启动过，界面可能缓存「不支持」状态；`chain_hook.sh` 在 root 完成后会 `am force-stop me.weishu.kernelsu`，下次打开 Manager 重新查询即可显示「工作中 [越狱模式]」。
 
 ### 2.4 已安装软件
 

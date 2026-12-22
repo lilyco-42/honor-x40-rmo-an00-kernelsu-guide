@@ -127,6 +127,7 @@ Manager 是在 kernelsu.ko 加载之后才安装的，模块初始化时 `track_
 2. Honor `init` 的 `usb_config.cpp`：`persist.sys.usb.config` 包含 `mtp` 时置 `sys.usb.set_default=true`，被默认 `hisuite,mtp,mass_storage` 覆盖；`manufacture,adb` 会被当成工厂模式重置。最终采用 `persist.sys.usb.config=mass_storage,adb`（不含 `mtp`，且带非 ADB 基础功能），`sys.usb.set_default=false`，由 init 直接拉起 ADB。
 3. 不要在 adbd 运行时再改 `sys.usb.config`，否则会拆掉 USB gadget 导致设备从总线消失。`chain_hook.sh` 只写持久属性/setting。
 4. root child 运行在 `u:r:kernel:s0`，直接 `setprop`/`settings` 会被 property_service 拒绝；`chain_hook.sh` 改用 `runcon u:r:ksu:s0 sh -c ...` 进入 ksu 域写入 `allow_charging_adb=1`、`adb_enabled=1`、`persist.sys.usb.config=mass_storage,adb`、`persist.sys.usb.rework=true`。
+5. 如果 KernelSU Manager 在 root 完成前已启动，它的 UI 可能缓存「不支持」；chain_hook 在 root 完成后执行 `am force-stop me.weishu.kernelsu`，重新打开即显示「工作中 [越狱模式]」。
 
 最终开机状态（两次独立重启验证）：
 - `sys.usb.config=mass_storage,adb`
