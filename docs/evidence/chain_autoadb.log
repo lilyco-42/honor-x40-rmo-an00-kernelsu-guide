@@ -1,0 +1,4 @@
+KSU LOADED: kernelsu 262144 0 - Live 0xffffffdbd02da000 (OE)
+--- USB persist guard ---
+usb persist guard done: sys.usb.config=mass_storage,adb persist=mass_storage,adb rework=true allow_charging_adb=1 adb_enabled=1 boot=1
+=== rmo chain end Tue Dec 22 13:11:34 CST 2026 ===

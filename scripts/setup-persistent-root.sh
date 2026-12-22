@@ -79,8 +79,11 @@ chmod 640 /data/misc/adb/adb_keys
 # Termux local ADB tool (android-tools 37 needs libc++ >= 30; bootstrap ships 27c).
 "${ADB[@]}" shell 'run-as com.termux sh -c "export PREFIX=/data/data/com.termux/files/usr HOME=/data/data/com.termux/files/home PATH=/data/data/com.termux/files/usr/bin:\$PATH LD_LIBRARY_PATH=/data/data/com.termux/files/usr/lib TMPDIR=/data/data/com.termux/files/usr/tmp; mkdir -p \$TMPDIR; if ! \$PREFIX/bin/adb version >/dev/null 2>&1; then echo deb https://mirror.iscas.ac.cn/termux/apt/termux-main stable main > \$PREFIX/etc/apt/sources.list; apt update -y; apt install -y android-tools libc++; fi; \$PREFIX/bin/adb version | head -2"'
 
-# Persistent TCP ADB (adbd listens on 5555 after boot).
-"${ADB[@]}" shell 'su 0 sh -c "setprop persist.adb.tcp.port 5555; setprop service.adb.tcp.port 5555"'
+# Persistent auto-ADB:
+# - allow_charging_adb=1 stops Honor UsbDeviceManager from stripping adb at boot completed
+# - persist.sys.usb.config=mass_storage,adb keeps sys.usb.set_default=false (no "mtp")
+# - do NOT change sys.usb.config from userspace scripts while adbd is running
+"${ADB[@]}" shell 'su 0 sh -c "settings put global allow_charging_adb 1; settings put global adb_enabled 1; setprop persist.sys.usb.config mass_storage,adb; setprop persist.sys.usb.rework true; setprop persist.adb.tcp.port 5555; setprop service.adb.tcp.port 5555"'
 
 # Battery / background allowances (Honor startup manager still needs UI manual allow).
 "${ADB[@]}" shell 'su 0 sh -c "for p in com.termux com.termux.boot com.termux.widget com.lyco.reroot; do dumpsys deviceidle whitelist +\$p >/dev/null 2>&1; cmd appops set \$p RUN_ANY_IN_BACKGROUND allow 2>/dev/null || true; done"'
@@ -94,10 +97,11 @@ IMPORTANT (Honor MagicOS):
   将 Termux、Termux:Boot、Termux:Widget 改为「手动管理」，
   并打开：允许自启动、允许关联启动、允许后台活动。
 
-Then reboot. After boot, Termux:Boot runs ~/.termux/boot/01-reroot.sh ->
-~/reroot.sh -> local adb 127.0.0.1:5555 -> stage1 + stage2 + KernelSU.
+Then reboot. After boot, ADB stays up automatically (mass_storage,adb),
+Termux:Boot runs ~/.termux/boot/01-reroot.sh -> ~/reroot.sh -> local adb
+127.0.0.1:5555 -> stage1 + stage2 + KernelSU. No host/computer is needed.
 Check on device:
-  run-as com.termux cat files/home/reroot-boot.log   # only works via host adb
+  run-as com.termux cat files/home/reroot-boot.log   # from an adb shell
   su 0 id
   grep kernelsu /proc/modules
 MSG

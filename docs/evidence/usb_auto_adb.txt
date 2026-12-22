@@ -1,0 +1,10 @@
+sys.usb.config=mass_storage,adb
+persist.sys.usb.config=mass_storage,adb
+persist.sys.usb.rework=true
+allow_charging_adb=1
+adb_enabled=1
+chain_status=ok
+gidfix 20480 0 - Live 0x0000000000000000 (OE)
+kernelsu 262144 0 - Live 0x0000000000000000 (OE)
+uid=0(root) gid=0(root) groups=0(root) context=u:r:ksu:s0
+KernelSU 临时 root 已就绪，请打开 KernelSU 管理器授权应用

@@ -119,6 +119,24 @@ Manager 是在 kernelsu.ko 加载之后才安装的，模块初始化时 `track_
 `设置 > 应用 > 应用启动管理` 中将 Termux、Termux:Boot、Termux:Widget 改为「手动管理」，打开「允许自启动 / 允许关联启动 / 允许后台活动」。
 未设置前重启 `reroot-boot.log` 不产生；设置后重启 Termux:Boot 正常收到 `BOOT_COMPLETED`。
 
+### USB 自动 ADB 最终修复（2026-12-22 实测）
+问题：重启后 USB 能短暂出现 ADB，但在系统 `BOOT_COMPLETED` 阶段后约 1 秒，`sys.usb.config` 被改成 `none` 或只剩 `mass_storage`，Termux 的本地 `adb connect 127.0.0.1:5555` 失败。
+
+根因与修复：
+1. Honor `UsbDeviceManager`（`services.jar` 反编译确认）初始化 `UsbHandler.mChargingOnlySelected=true`；`finishBoot()` 调 `setEnabledFunctions(0)` 时，`isChargingOnly()` 为真会执行 `removeFunction(..., "adb")`。`Settings.Global` 写入 `allow_charging_adb=1` 后，`isAllowedAdbHdbApply()` 为真，不再剥离 `adb`。
+2. Honor `init` 的 `usb_config.cpp`：`persist.sys.usb.config` 包含 `mtp` 时置 `sys.usb.set_default=true`，被默认 `hisuite,mtp,mass_storage` 覆盖；`manufacture,adb` 会被当成工厂模式重置。最终采用 `persist.sys.usb.config=mass_storage,adb`（不含 `mtp`，且带非 ADB 基础功能），`sys.usb.set_default=false`，由 init 直接拉起 ADB。
+3. 不要在 adbd 运行时再改 `sys.usb.config`，否则会拆掉 USB gadget 导致设备从总线消失。`chain_hook.sh` 只写持久属性/setting。
+4. root child 运行在 `u:r:kernel:s0`，直接 `setprop`/`settings` 会被 property_service 拒绝；`chain_hook.sh` 改用 `runcon u:r:ksu:s0 sh -c ...` 进入 ksu 域写入 `allow_charging_adb=1`、`adb_enabled=1`、`persist.sys.usb.config=mass_storage,adb`、`persist.sys.usb.rework=true`。
+
+最终开机状态（两次独立重启验证）：
+- `sys.usb.config=mass_storage,adb`
+- `persist.sys.usb.config=mass_storage,adb`
+- `Settings.Global allow_charging_adb=1`、`adb_enabled=1`
+- ADB 在 `BOOT_COMPLETED` 后保持在线，Termux:Boot 自动完成 stage1 + stage2，`su 0 id` 返回 `uid=0(root) context=u:r:ksu:s0`
+- `chain.log`：`usb persist guard done: ... allow_charging_adb=1 adb_enabled=1`
+
+> 备注：W2 是概率性内核利用；极少数情况下某次 boot 可能触发内核重启，设备会自动重启，Termux:Boot 下一次 boot 自动重试并成功。
+
 ### 重启后实测证据
 - `reroot-boot.log`：`KernelSU 临时 root 已就绪，请打开 KernelSU 管理器授权应用`
 - `reroot.log`：`stage2 rc=0`、`success: kernelsu loaded, chain_status=ok`、`uid=0(root) gid=0(root) groups=0(root) context=u:r:ksu:s0`

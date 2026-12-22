@@ -6,7 +6,7 @@
 - **KernelSU 3.3.2 / 32767 LKM**：用 Android Clang 11.0.2 针对 RMO 5.4.295 重新编译 `kernelsu.ko`，通过 `kln=` + fake kallsyms + `load_ko` 加载成功，`su` 可用。
 - **KernelSU Manager 识别**：显示「工作中 [越狱模式]」，版本 `32767-7`。
 - **软件部署**：KernelSU Manager、GKD v1.13.2、TelemetryCleaner v1.7、Shizuku、CorePatch 4.9、Hail v1.11.0、HMA v3.8.3 已安装；GKD 无障碍已授权并运行，TelemetryCleaner 已通过 Root 连接。
-- **持久化 / 自动 Root（对比 iQOO Z5）**：Termux + Termux:Boot + Termux:Widget + RerootOneTap + 本地 ADB TCP `127.0.0.1:5555`。重启后 `Termux:Boot` 自动执行 `~/reroot.sh`，在本机依次完成 W1+W1b、W2 与 KernelSU 加载，无需电脑干预。
+- **持久化 / 自动 Root（对比 iQOO Z5）**：Termux + Termux:Boot + Termux:Widget + RerootOneTap + 本地 ADB TCP `127.0.0.1:5555`。通过 `Settings.Global allow_charging_adb=1` + `persist.sys.usb.config=mass_storage,adb` 让开机后 ADB 自动保持在线；重启后 `Termux:Boot` 自动执行 `~/reroot.sh`，在本机依次完成 W1+W1b、W2 与 KernelSU 加载，无需电脑、无需拨号、无需 ProjectMenu。
 - **TelemetryCleaner 附件**：仓库内附带用户提供的 `TelemetryCleaner-v1.7.apk`。
 
 > 当前为 **Bootloader 锁定下的每 boot 自动恢复 Root**（非修改 boot 分区的传统永久 Root）：重启后 SELinux 先恢复 Enforcing、KernelSU 模块不在，但 Termux:Boot 会自动重新运行 GhostLock 并加载 KernelSU。APK 安装与 `/data/adb` 数据会保留。
@@ -98,12 +98,20 @@ Termux:Boot (BOOT_COMPLETED)
 ```
 
 实测证据（重启后）：
+- ADB 全程在线：`sys.usb.config=mass_storage,adb`、`persist.sys.usb.config=mass_storage,adb`、`Settings.Global allow_charging_adb=1`
 - `/data/data/com.termux/files/home/reroot-boot.log`：`KernelSU 临时 root 已就绪，请打开 KernelSU 管理器授权应用`
 - `reroot.log`：`stage2 rc=0`、`success: kernelsu loaded, chain_status=ok`、`uid=0(root) gid=0(root) ... context=u:r:ksu:s0`
 - `/proc/modules`：`kernelsu`、`gidfix` 已加载
+- `chain.log`：`usb persist guard done: sys.usb.config=mass_storage,adb persist=mass_storage,adb ... allow_charging_adb=1 adb_enabled=1`
 - KernelSU Manager 显示 **「工作中 [越狱模式]」**（见 `docs/evidence/ksu_after_autoboot.png`）
 
-**Honor MagicOS 关键点**：必须在 `设置 > 应用 > 应用启动管理` 中把 `Termux`、`Termux:Boot`、`Termux:Widget` 改为 **手动管理**，并打开 **允许自启动 / 允许关联启动 / 允许后台活动**；否则系统不会把 `BOOT_COMPLETED` 交给 Termux:Boot（实测未设置时 `reroot-boot.log` 不会产生）。
+**Honor MagicOS 关键点 1（应用启动管理）**：必须在 `设置 > 应用 > 应用启动管理` 中把 `Termux`、`Termux:Boot`、`Termux:Widget` 改为 **手动管理**，并打开 **允许自启动 / 允许关联启动 / 允许后台活动**；否则系统不会把 `BOOT_COMPLETED` 交给 Termux:Boot（实测未设置时 `reroot-boot.log` 不会产生）。
+
+**Honor MagicOS 关键点 2（USB 自动 ADB）**：
+- Honor `UsbDeviceManager` 的 `UsbHandler` 初始化时 `mChargingOnlySelected=true`；`finishBoot()` 会在 `BOOT_COMPLETED` 调用 `setEnabledFunctions(0)`，当 `isChargingOnly()` 为真时把 `adb`/`hdb` 从函数列表里剥掉。设置 `settings put global allow_charging_adb 1` 后 `isChargingOnly()` 为假，`adb` 不再被剥离。
+- Honor `init` 的 `usb_config.cpp` 会处理 `persist.sys.usb.config`：包含 `mtp` 时置 `sys.usb.set_default=true`，开机被默认 `hisuite,mtp,mass_storage` 覆盖；`manufacture,adb` 会被当成工厂模式重置。最终采用 `persist.sys.usb.config=mass_storage,adb`（不含 `mtp`，且带非 ADB 基础功能），`sys.usb.set_default=false`，由 init 直接拉起 ADB。
+- 不能在已运行 adbd 时再改 `sys.usb.config`，否则会拆掉正在使用的 USB gadget；`chain_hook.sh` 只写持久属性与 setting，不碰当前 `sys.usb.config`。
+- 根子进程在 `u:r:kernel:s0`，直接 `setprop`/`settings` 会被 property_service 拒绝；`chain_hook.sh` 用 `runcon u:r:ksu:s0 sh -c ...` 进入 ksu 域后再写，因此每次重启都会重新钉住 `allow_charging_adb=1`、`persist.sys.usb.config=mass_storage,adb`、`persist.sys.usb.rework=true`。
 
 ### 2.4 已安装软件
 
@@ -285,7 +293,16 @@ REROOT_APK=/path/RerootOneTap.apk \
 ./scripts/setup-persistent-root.sh
 ```
 
-脚本会安装/配置 Termux 套件、生成并授权 Termux ADB key、部署 `~/reroot.sh` 与 `~/.termux/boot/01-reroot.sh`、安装 Termux `android-tools` 并升级 `libc++`、设置 `persist.adb.tcp.port=5555`。
+脚本会安装/配置 Termux 套件、生成并授权 Termux ADB key、部署 `~/reroot.sh` 与 `~/.termux/boot/01-reroot.sh`、安装 Termux `android-tools` 并升级 `libc++`、设置 `persist.adb.tcp.port=5555`，并写入自动 ADB 所需的关键配置：
+
+```bash
+settings put global allow_charging_adb 1
+settings put global adb_enabled 1
+setprop persist.sys.usb.config mass_storage,adb
+setprop persist.sys.usb.rework true
+```
+
+`chain_hook.sh` 在每次 root 完成后也会用 `runcon u:r:ksu:s0` 再钉一次这些值，避免系统把 `allow_charging_adb` 或 USB 配置改回去。
 
 然后必须在手机上设置：
 
@@ -341,8 +358,9 @@ adb install -r apks/TelemetryCleaner-v1.7.apk
 ## 8. 故障恢复
 
 - 本方案不写 `boot` / `system` / `vendor` 分区，强制重启后即回到原厂 Enforcing 状态。
-- 若重启后 USB 回到 MTP 模式、ADB 不在线：在手机拨号 `*#*#2846579#*#*` → 后台设置 → USB端口设置 → 默认 → 重启 → 解锁屏幕，ADB 即可恢复。
-- 若 `kernelsu.ko` 加载失败，保持 Permissive 状态并查看 `/data/local/tmp/ksu_fne/chain.log`、`kmsg_cap.txt`。
+- 若重启后 ADB 不在线：先确认 `settings get global allow_charging_adb` 为 `1`、`getprop persist.sys.usb.config` 为 `mass_storage,adb`；不要设成 `adb`（框架会把配置折叠成 `none`，USB 直接消失）或 `mtp,adb`（会被 Honor init 重置成默认 hisuite）。
+- 若误改 USB 配置导致只有 MTP/Mass Storage：可在主机端运行 `python3 scripts/honor-switch14.py`（对荣耀 VID/PID `339b:107d` 发 vendor control request `bmRequestType=0xC0, bRequest=0xA5, wValue=0x000E`），触发 `HW_USB_PORT_SWITCH=14` 恢复 `manufacture,adb`，再运行 `scripts/setup-persistent-root.sh` 修回 `mass_storage,adb`。日常使用本方案不需要 ProjectMenu。
+- 若 `kernelsu.ko` 加载失败，保持 Permissive 状态并查看 `/data/local/tmp/ksu_fne/chain.log`、`kmsg_cap.txt`。W2 是概率性内核利用；极少数情况下某次 boot 可能触发内核重启，设备会自动重启，Termux:Boot 会在下一次 boot 重新执行 `reroot.sh`。
 
 ---
 

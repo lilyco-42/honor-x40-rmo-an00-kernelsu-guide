@@ -76,22 +76,34 @@ ls -la /data/adb/ksu/bin 2>&1
 /data/adb/ksud su 0 id 2>&1 || /data/adb/ksu/bin/su 0 id 2>&1 || true
 grep -aE 'rmo_gidfix|rmo_kln_probe|KernelSU' $D/kmsg_cap.txt 2>/dev/null | tail -n 25
 
-echo "--- USB ADB guard ---"
-# Prefer manufacture,adb (no "mtp" substring, so init keeps sys.usb.set_default=false).
-# Keep rework=true so host vendor control request 0xA5/0x000E can trigger mode 14.
-setprop persist.sys.usb.config manufacture,adb
-setprop persist.sys.usb.rework true
-setprop vendor.get_p_usb_rework true
-i=0
-while [ $i -lt 45 ]; do
-  [ "$(getprop sys.boot_completed 2>/dev/null)" = "1" ] && break
-  sleep 1
-  i=$((i+1))
-done
-setprop sys.usb.config manufacture,adb
+echo "--- USB persist guard ---"
+# Stable self-contained auto-ADB on RMO-AN00:
+# 1) Settings.Global allow_charging_adb=1. Honor UsbDeviceManager starts with
+#    mChargingOnlySelected=true; at boot completed its finishBoot() strips
+#    "adb" unless allow_charging_adb=1 (or the function string contains
+#    "manufacture"). This is why plain persist=adb disappeared after ~20s.
+# 2) persist.sys.usb.config=mass_storage,adb. It has no "mtp" substring, so
+#    Honor init's usb_config.cpp keeps sys.usb.set_default=false and init
+#    brings up mass_storage,adb directly; mass_storage is also a non-ADB base
+#    function, so UsbDeviceManager never collapses the gadget to "none".
+# 3) Do NOT touch sys.usb.config here; changing it tears down the active gadget.
+# The root child runs in u:r:kernel:s0; runcon into u:r:ksu:s0 is required
+# because property_service/settings reject kernel-domain callers even when
+# the normal /system/bin/su sees uid 0 and skips the domain transition.
+if command -v runcon >/dev/null 2>&1; then
+  runcon u:r:ksu:s0 sh -c 'setprop persist.sys.usb.config mass_storage,adb; setprop persist.sys.usb.rework true; settings put global allow_charging_adb 1; settings put global adb_enabled 1' 2>&1 || true
+else
+  setprop persist.sys.usb.config mass_storage,adb 2>&1 || true
+  setprop persist.sys.usb.rework true 2>&1 || true
+fi
 sleep 1
-setprop sys.usb.config manufacture,adb
-echo "usb guard done: sys.usb.config=$(getprop sys.usb.config) persist=$(getprop persist.sys.usb.config) rework=$(getprop persist.sys.usb.rework) boot=$(getprop sys.boot_completed)"
+if command -v runcon >/dev/null 2>&1; then
+  AC=$(runcon u:r:ksu:s0 settings get global allow_charging_adb 2>/dev/null)
+  AE=$(runcon u:r:ksu:s0 settings get global adb_enabled 2>/dev/null)
+else
+  AC=""; AE=""
+fi
+echo "usb persist guard done: sys.usb.config=$(getprop sys.usb.config) persist=$(getprop persist.sys.usb.config) rework=$(getprop persist.sys.usb.rework) allow_charging_adb=$AC adb_enabled=$AE boot=$(getprop sys.boot_completed)"
 
 echo "$kr" > /proc/sys/kernel/kptr_restrict 2>/dev/null
 echo "$po" > /proc/sys/kernel/panic_on_oops 2>/dev/null
