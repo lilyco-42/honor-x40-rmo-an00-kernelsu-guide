@@ -85,6 +85,17 @@ setmgr   20480  0 - Live ...
 
 KernelSU Manager 界面显示 **「工作中 [越狱模式]」**，版本 `32767-7`。
 
+> **2026-12-25 补充：普通 TTY `su` 的 fd-wrapper 崩溃已定位，并提供独立热修。**
+> 上面记录的 v1.0.2 原版 `deploy/kernelsu.ko`（SHA-256 `6d52e130…d0a3`）在真实 PTY 下执行
+> 普通 `su -c` 会进入 fd-wrapper 路径并内核 panic。它已经包含官方 KernelSU #3958 的
+> `fput(orig_file)`；本机定位到的真正原因是该定制模块编译时的 `struct inode` 布局与运行中
+> RMO 5.4.295 不一致（模块把 `i_fop` 写到偏移 `0x178`，而实际 `0x178` 是 `i_flctx`）。
+> 现已提供字节级定点修补后的模块及手机端安装 APK，**原版 `deploy/kernelsu.ko` 未改动**：
+>
+> - 安装 APK：[`apks/RMO-KernelSU-Repair-v1.2.apk`](apks/RMO-KernelSU-Repair-v1.2.apk)（SHA-256 `4fd2a647…5e03`）
+> - 修补模块：[`deploy/kernelsu-fdwrap-ifop-hotfix-v1.2.ko`](deploy/kernelsu-fdwrap-ifop-hotfix-v1.2.ko)（SHA-256 `d3a66446…a2ad6`）
+> - 根因、单指令补丁、APK 首次手动授权步骤与实测记录：[`docs/RMO-FDWRAP-IFOP-LAYOUT-HOTFIX.md`](docs/RMO-FDWRAP-IFOP-LAYOUT-HOTFIX.md) 和 [`apks/RMO-KernelSU-Repair-v1.2-使用说明.txt`](apks/RMO-KernelSU-Repair-v1.2-使用说明.txt)
+
 ### 2.3 持久化 / 自动 Root 实测
 
 设备重启后无需连接电脑，`Termux:Boot` 自动完成整条链路：
@@ -198,9 +209,12 @@ W2 副写会把 `init_cred->gid` 改成 `2692265856`（`0xA078B770` 样式），
 .
 ├── README.md
 ├── apks/
-│   └── TelemetryCleaner-v1.7.apk
+│   ├── TelemetryCleaner-v1.7.apk
+│   ├── RMO-KernelSU-Repair-v1.2.apk            # fd-wrapper 热修安装器（v1.2）
+│   └── RMO-KernelSU-Repair-v1.2-使用说明.txt
 ├── deploy/
 │   ├── kernelsu.ko                 # RMO 5.4.295 KernelSU 3.3.2 模块
+│   ├── kernelsu-fdwrap-ifop-hotfix-v1.2.ko      # i_fop 布局修正后的模块（原版未覆盖）
 │   ├── gidfix.ko                   # init_cred gid 修复模块
 │   ├── setmgr.ko                   # 现场设置 Manager appid（仅首次安装 Manager 后需要）
 │   ├── klnprobe.ko / probe.ko      # 加载链诊断模块
@@ -228,8 +242,11 @@ W2 副写会把 `init_cred->gid` 改成 `2692265856`（`0xA078B770` 样式），
 │   ├── stage2-w2.sh
 │   ├── setup-persistent-root.sh    # 部署 Termux/Boot/本地 ADB 持久化
 │   └── verify-device.sh
+├── tools/
+│   └── rmo-ksu-repair-apk/                     # 安装器 APK 源码（无签名私钥）
 └── docs/
     ├── RMO217-WORKING.md
+    ├── RMO-FDWRAP-IFOP-LAYOUT-HOTFIX.md       # fd-wrapper 崩溃根因/热修/验证
     └── evidence/
 ```
 
